@@ -1,6 +1,15 @@
 {
-    "name": "Avy",
-    "location": "New York Is Awesome",
-    "language": null,
-    "email": null
+    "name": "Ron",
+    "location": "London",
+    "language": [
+        "English",
+        "Hindi",
+        "German",
+        "Spanish",
+        "Russian"
+    ],
+    "email": null,
+    "phone": null,
+    "profession": "Founder Of An Ai Agency",
+    "company": null
 }

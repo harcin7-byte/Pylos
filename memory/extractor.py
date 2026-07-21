@@ -35,14 +35,15 @@ class MemoryExtractor:
         # -------------------------------------------------
 
         patterns = [
-            r"\bi live in\s+([A-Za-z ]+)",
-            r"\bi am from\s+([A-Za-z ]+)",
-            r"\bi'm from\s+([A-Za-z ]+)",
-            r"\bliving in\s+([A-Za-z ]+)",
-            r"\bbased in\s+([A-Za-z ]+)",
-            r"\bcurrently in\s+([A-Za-z ]+)",
-            r"\bI'm currently staying in\s+([A-Za-z ]+)",
+            r"\bi live in\s+([A-Za-z ]+?)(?=\.|,|$|\sis\b|\swas\b|\sand\b)",
+            r"\bi am from\s+([A-Za-z ]+?)(?=\.|,|$|\sis\b|\swas\b|\sand\b)",
+            r"\bi'm from\s+([A-Za-z ]+?)(?=\.|,|$|\sis\b|\swas\b|\sand\b)",
+            r"\bliving in\s+([A-Za-z ]+?)(?=\.|,|$|\sis\b|\swas\b|\sand\b)",
+            r"\bbased in\s+([A-Za-z ]+?)(?=\.|,|$)",
+            r"\bcurrently in\s+([A-Za-z ]+?)(?=\.|,|$)",
+            r"\bcurrently staying in\s+([A-Za-z ]+?)(?=\.|,|$)",
         ]
+
         for pattern in patterns:
             match = re.search(pattern, text, re.IGNORECASE)
             if match:
@@ -53,23 +54,27 @@ class MemoryExtractor:
         # Language
         # -------------------------------------------------
 
-        patterns = [
-            r"\bi speak\s+([A-Za-z, ]+)",
-            r"\bi know\s+([A-Za-z, ]+)",
-            r"\bmy language is\s+([A-Za-z, ]+)",
-            r"\bmy languages are\s+([A-Za-z, ]+)",
+        known_languages = [
+            "english",
+            "hindi",
+            "german",
+            "japanese",
+            "spanish",
+            "french",
+            "korean",
+            "chinese",
+            "arabic",
+            "russian",
         ]
 
-        for pattern in patterns:
-            match = re.search(pattern, text, re.IGNORECASE)
-            if match:
-                languages = [
-                    x.strip().title()
-                    for x in match.group(1).split(",")
-                    if x.strip()
-                ]
-                facts["language"] = languages
-                break
+        found = []
+
+        for language in known_languages:
+            if re.search(rf"\b{language}\b", text, re.IGNORECASE):
+                found.append(language.title())
+
+        if found:
+            facts["language"] = found
 
         # -------------------------------------------------
         # Email
@@ -98,11 +103,21 @@ class MemoryExtractor:
         # -------------------------------------------------
 
         patterns = [
-            r"\bi am a[n]?\s+([A-Za-z ]+)",
-            r"\bi work as a[n]?\s+([A-Za-z ]+)",
-            r"\bi work as\s+([A-Za-z ]+)",
-            r"\bmy profession is\s+([A-Za-z ]+)",
-        ]
+                r"\bi am an?\s+([A-Za-z ]+)",
+                r"\bi'm an?\s+([A-Za-z ]+)",
+                r"\bi work as an?\s+([A-Za-z ]+)",
+                r"\bi work as\s+([A-Za-z ]+)",
+                r"\bmy profession is\s+([A-Za-z ]+)",
+                r"\bi'm the\s+([A-Za-z ]+)",
+                r"\bi am the\s+([A-Za-z ]+)",
+                 r"\bi work at\s+([A-Za-z0-9 &.-]+)",
+                r"\bi am employed at\s+([A-Za-z0-9 &.-]+)",
+                r"\bi founded\s+([A-Za-z0-9 &.-]+)",
+                r"\bi'm the founder of\s+([A-Za-z0-9 &.-]+)",
+                r"\bi am the founder of\s+([A-Za-z0-9 &.-]+)",
+                r"\bi own\s+([A-Za-z0-9 &.-]+)",
+                r"\bi run\s+([A-Za-z0-9 &.-]+)",
+            ]
         for pattern in patterns:
             match = re.search(pattern, text, re.IGNORECASE)
             if match:

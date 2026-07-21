@@ -4,6 +4,7 @@ class ConversationMemory:
     def __init__(self):
         self.storage = MemoryStorage()
         self.messages = self.storage.load()
+        
     def add_user(self, message):
             self.messages.append(
                 {

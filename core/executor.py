@@ -4,6 +4,7 @@ Pylos Executor
 Executes the plan using registered skills.
 """
 from core.planner import Plan 
+from core.logger import log_skill
 
 class Executor:
 
@@ -15,6 +16,7 @@ class Executor:
 
         for task in task_plan:
             skill = self.registry.get(task.action)
+            log_skill(skill.name())
             if skill is None:
                 task.fail(
                     f"{task.action} not registered."
