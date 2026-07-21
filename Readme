@@ -1,2 +1,751 @@
-## This is Pylos, inspired by  JARVIS.
-## Able to do initialize and automate
+# Pylos
+
+> A modular, provider-independent AI Assistant Framework built in Python.
+
+Pylos is not just another chatbot.
+
+It is being developed as an **AI Operating System** capable of routing user requests to different tools, remembering user information, executing tasks, and later orchestrating multiple AI agents.
+
+Current development stage:
+**Phase 1 — Core Foundation**
+
+---
+
+# Features
+
+- Modular architecture
+- Multiple LLM provider support
+- Conversation memory
+- Persistent user profile
+- Rule-based Parser
+- Planner
+- Router
+- Skill Registry
+- Executor
+- Calculator Skill
+- Chat Skill
+- User Fact Extraction
+- Configurable Providers
+- Logging
+- Environment Variable Support
+
+---
+
+# Project Structure
+
+```
+Pylos/
+
+│
+├── config/
+│   ├── settings.py
+│   └── __init__.py
+│
+├── core/
+│   ├── app.py
+│   ├── parser.py
+│   ├── planner.py
+│   ├── router.py
+│   ├── executor.py
+│   ├── registry.py
+│   └── logger.py
+│
+├── llm/
+│   ├── base.py
+│   ├── client.py
+│   ├── provider_factory.py
+│   └── providers/
+│       ├── openrouter.py
+│       └── gemini.py (coming)
+│
+├── memory/
+│   ├── conversation.py
+│   ├── profile.py
+│   ├── storage.py
+│   └── extractor.py
+│
+├── skills/
+│   ├── base.py
+│   ├── chat.py
+│   └── calculator.py
+│
+├── tests/
+│
+├── main.py
+│
+├── .env
+│
+└── requirements.txt
+```
+
+---
+
+# Architecture
+
+The complete request flow is
+
+```
+User
+
+↓
+
+Parser
+
+↓
+
+Planner
+
+↓
+
+Router
+
+↓
+
+Executor
+
+↓
+
+Skill
+
+↓
+
+LLM / Tool
+
+↓
+
+Response
+
+↓
+
+Memory Update
+
+↓
+
+User
+```
+
+Every module has only one responsibility.
+
+---
+
+# What We Built
+
+## 1. Configuration System
+
+Purpose:
+
+Store all application settings in one place.
+
+Uses
+
+- python-dotenv
+- .env
+
+Example
+
+```
+APP_NAME=Pylos
+AI_PROVIDER=openrouter
+MODEL=openai/gpt-5
+OPENROUTER_API_KEY=...
+```
+
+Why?
+
+Never hardcode secrets inside source code.
+
+---
+
+## 2. Provider Factory
+
+Purpose
+
+Allows changing AI providers without changing application code.
+
+Example
+
+```
+ProviderFactory.create()
+```
+
+returns
+
+```
+OpenRouterLLM()
+```
+
+Later
+
+```
+GeminiLLM()
+
+ClaudeLLM()
+
+OpenAILLM()
+```
+
+can be added without modifying the application.
+
+This follows
+
+Factory Design Pattern.
+
+---
+
+## 3. LLM Client
+
+Purpose
+
+One HTTP client for every provider.
+
+Instead of every provider implementing requests.post()
+
+they all use
+
+```
+LLMClient.post(...)
+```
+
+Benefits
+
+- reusable
+- easier testing
+- cleaner code
+
+---
+
+## 4. Base LLM
+
+Purpose
+
+Common interface.
+
+Every provider must implement
+
+```
+generate()
+
+provider_name()
+```
+
+This follows
+
+Dependency Inversion Principle.
+
+---
+
+## 5. Conversation Memory
+
+Stores conversation during runtime.
+
+Example
+
+```
+User:
+Hello
+
+Assistant:
+Hi
+
+User:
+How are you?
+```
+
+Memory becomes
+
+```
+[
+ user,
+ assistant,
+ user
+]
+```
+
+This context is sent to the LLM.
+
+---
+
+## 6. Persistent User Profile
+
+Stores long-term user information.
+
+Example
+
+```
+Name
+
+Location
+
+Language
+
+Email
+```
+
+Saved in
+
+```
+profile.json
+```
+
+Survives application restart.
+
+---
+
+## 7. Memory Extractor
+
+Reads natural language
+
+Example
+
+```
+My name is Avy
+
+↓
+
+Name = Avy
+```
+
+```
+I live in USA
+
+↓
+
+Location = USA
+```
+
+Updates profile automatically.
+
+---
+
+## 8. Parser
+
+Converts raw text into structured commands.
+
+Example
+
+```
+2+5
+
+↓
+
+Intent
+
+calculate
+```
+
+```
+Search Python
+
+↓
+
+Intent
+
+search
+```
+
+Parser currently uses
+
+Rule Based NLP.
+
+Future
+
+LLM-powered parser.
+
+---
+
+## 9. Planner
+
+Receives parsed command.
+
+Decides
+
+```
+Should this use LLM?
+
+or
+
+Should this use a Tool?
+```
+
+Example
+
+```
+2+5
+
+↓
+
+Calculator
+
+No LLM
+```
+
+```
+Translate Hello
+
+↓
+
+LLM
+```
+
+---
+
+## 10. Router
+
+Responsible for sending the request to the correct execution path.
+
+```
+Planner
+
+↓
+
+Router
+
+↓
+
+Executor
+```
+
+Router never executes.
+
+Only routes.
+
+---
+
+## 11. Executor
+
+Runs the selected Skill.
+
+Example
+
+```
+CalculatorSkill
+
+ChatSkill
+
+Future
+
+EmailSkill
+
+WhatsAppSkill
+
+BrowserSkill
+```
+
+---
+
+## 12. Skill Registry
+
+Registers available skills.
+
+```
+register(ChatSkill)
+
+register(CalculatorSkill)
+```
+
+Executor looks them up dynamically.
+
+This makes Pylos extensible.
+
+---
+
+## 13. Chat Skill
+
+Responsible only for conversations.
+
+Contains
+
+- system prompt
+- message construction
+- LLM invocation
+
+No routing logic.
+
+---
+
+## 14. Calculator Skill
+
+Executes mathematical expressions locally.
+
+No LLM required.
+
+Faster
+
+Cheaper
+
+Offline
+
+---
+
+## 15. Logging
+
+Every important event is logged.
+
+Example
+
+```
+Application Started
+
+Provider
+
+Errors
+
+Responses
+```
+
+Useful for debugging.
+
+---
+
+# Why This Architecture?
+
+Instead of writing one large chatbot file
+
+```
+chatbot.py
+```
+
+everything is separated.
+
+Advantages
+
+- reusable
+
+- testable
+
+- scalable
+
+- easy debugging
+
+- easier provider replacement
+
+- supports future AI agents
+
+---
+
+# Design Principles
+
+The project follows
+
+Single Responsibility Principle
+
+Open Closed Principle
+
+Dependency Inversion
+
+Factory Pattern
+
+Strategy Pattern
+
+Registry Pattern
+
+Modular Architecture
+
+---
+
+# Installation
+
+Clone
+
+```
+git clone https://github.com/<username>/Pylos.git
+```
+
+Enter directory
+
+```
+cd Pylos
+```
+
+Create virtual environment
+
+Windows
+
+```
+python -m venv .venv
+```
+
+Activate
+
+Windows
+
+```
+.venv\Scripts\activate
+```
+
+Linux / macOS
+
+```
+source .venv/bin/activate
+```
+
+Install dependencies
+
+```
+pip install -r requirements.txt
+```
+
+---
+
+# Environment Variables
+
+Create
+
+```
+.env
+```
+
+Example
+
+```
+APP_NAME=Pylos
+
+APP_VERSION=1.0
+
+DEBUG=True
+
+AI_PROVIDER=openrouter
+
+MODEL=openai/gpt-5
+
+OPENROUTER_API_KEY=YOUR_KEY
+
+OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
+
+GEMINI_API_KEY=YOUR_KEY
+```
+
+---
+
+# Run
+
+```
+python main.py
+```
+
+Example
+
+```
+You:
+Hello
+
+Pylos:
+Hi! How can I help?
+```
+
+---
+
+# Testing
+
+Parser
+
+```
+python -m tests.test_parser
+```
+
+Planner
+
+```
+python -m tests.test_planner
+```
+
+Memory
+
+```
+python -m tests.test_memory
+```
+
+---
+
+# Current Status
+
+✅ Phase 1 (Core Foundation) — Nearly Complete
+
+Implemented
+
+- Config
+- Memory
+- Parser
+- Planner
+- Router
+- Executor
+- Skill Registry
+- Calculator
+- Chat
+- Persistent Profile
+- OpenRouter Provider
+
+---
+
+# Roadmap
+
+## Phase 2
+
+Tool System
+
+Search
+
+Browser
+
+Files
+
+Email
+
+WhatsApp
+
+Calendar
+
+Task Manager
+
+Memory Improvements
+
+Gemini Support
+
+---
+
+## Phase 3
+
+Multi-Agent Architecture
+
+Planner Agent
+
+Research Agent
+
+Writer Agent
+
+Coder Agent
+
+Browser Agent
+
+Memory Agent
+
+Manager Agent
+
+---
+
+## Phase 4
+
+Desktop GUI
+
+FastAPI
+
+REST API
+
+Authentication
+
+Docker
+
+Deployment
+
+Monitoring
+
+---
+
+# Author
+
+Avy
+
+Project:
+Pylos
+
+An AI Operating System built from scratch in Python.
